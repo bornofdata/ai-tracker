@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Engineer Progress Tracker</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { CheckCircle, Circle, Calendar, Target, Award, TrendingUp, Bell, Download } = lucide;
+
+        const AIEngineerTracker = () => {
+          const [progress, setProgress] = useState(() => {
+            const saved = localStorage.getItem('aiEngineerProgress');
+            return saved ? JSON.parse(saved) : {};
+          });
+          
+          const [startDate, setStartDate] = useState(() => {
+            const saved = localStorage.getItem('aiEngineerStartDate');
+            return saved || new Date().toISOString().split('T')[0];
+          });
+          
+          const [activeTab, setActiveTab] = useState('tracker');
+
+          const roadmap = {
+            'Phase 1: Foundation (2-3 months)': [
+              { id: 'python-basics', title: 'Python Basics', weeks: 4, items: [
+                'Data types and variables',
+                'Control flow (if/else, loops)',
+                'Functions and modules',
+                'OOP basics (classes)',
+                'File I/O and exceptions'
+              ]},
+              { id: 'libraries', title: 'Essential Libraries', weeks: 3, items: [
+                'NumPy fundamentals',
+                'Pandas DataFrames',
+                'Matplotlib visualization',
+                'Jupyter Notebooks'
+              ]},
+              { id: 'math', title: 'Mathematics Foundation', weeks: 6, items: [
+                'Linear Algebra (vectors, matrices)',
+                'Calculus (derivatives, chain rule)',
+                'Probability & Statistics',
+                'Mathematical notation'
+              ]},
+              { id: 'data-analysis', title: 'Data Analysis', weeks: 2, items: [
+                'Exploratory Data Analysis',
+                'Data cleaning',
+                'Statistical testing',
+                'Feature engineering basics'
+              ]}
+            ],
+            'Phase 2: Machine Learning (3-4 months)': [
+              { id: 'supervised', title: 'Supervised Learning', weeks: 5, items: [
+                'Linear/Logistic Regression',
+                'Decision Trees & Random Forests',
+                'Support Vector Machines',
+                'Gradient Boosting (XGBoost)',
+                'Model evaluation metrics'
+              ]},
+              { id: 'unsupervised', title: 'Unsupervised Learning', weeks: 3, items: [
+                'K-Means Clustering',
+                'Hierarchical Clustering',
+                'PCA',
+                't-SNE visualization'
+              ]},
+              { id: 'model-eval', title: 'Model Evaluation', weeks: 2, items: [
+                'Train/test splits',
+                'Cross-validation',
+                'Bias-variance tradeoff',
+                'Overfitting prevention'
+              ]},
+              { id: 'deep-learning-basics', title: 'Deep Learning Basics', weeks: 4, items: [
+                'Neural network fundamentals',
+                'Backpropagation',
+                'Activation functions',
+                'PyTorch or TensorFlow',
+                'MNIST project'
+              ]}
+            ],
+            'Phase 3: Specialized AI (3-4 months)': [
+              { id: 'computer-vision', title: 'Computer Vision', weeks: 6, items: [
+                'CNNs architecture',
+                'Transfer learning',
+                'Image preprocessing',
+                'Object detection (YOLO)',
+                'CV project'
+              ]},
+              { id: 'nlp', title: 'Natural Language Processing', weeks: 6, items: [
+                'Text preprocessing',
+                'Word embeddings',
+                'RNNs and LSTMs',
+                'Transformers architecture',
+                'Hugging Face library',
+                'NLP project'
+              ]},
+              { id: 'llm', title: 'Large Language Models', weeks: 4, items: [
+                'Fine-tuning models',
+                'Prompt engineering',
+                'RAG systems',
+                'LangChain framework'
+              ]}
+            ],
+            'Phase 4: Production & MLOps (2-3 months)': [
+              { id: 'mlops', title: 'MLOps Fundamentals', weeks: 4, items: [
+                'Git and version control',
+                'MLflow/W&B tracking',
+                'Docker basics',
+                'Model deployment'
+              ]},
+              { id: 'deployment', title: 'Model Deployment', weeks: 4, items: [
+                'Flask/FastAPI',
+                'Cloud platforms (AWS/GCP)',
+                'Model serving',
+                'Monitoring & logging'
+              ]},
+              { id: 'software-eng', title: 'Software Engineering', weeks: 2, items: [
+                'Clean code practices',
+                'Unit testing',
+                'Documentation',
+                'Performance optimization'
+              ]}
+            ],
+            'Phase 5: Portfolio & Jobs (2-3 months)': [
+              { id: 'portfolio', title: 'Build Portfolio', weeks: 8, items: [
+                'End-to-end ML project',
+                'Computer Vision project',
+                'NLP/LLM project',
+                'Paper implementation',
+                'Open source contribution'
+              ]},
+              { id: 'job-prep', title: 'Job Preparation', weeks: 4, items: [
+                'Resume optimization',
+                'LeetCode practice (100+ problems)',
+                'ML system design',
+                'Mock interviews',
+                'Networking'
+              ]}
+            ]
+          };
+
+          useEffect(() => {
+            localStorage.setItem('aiEngineerProgress', JSON.stringify(progress));
+          }, [progress]);
+
+          useEffect(() => {
+            localStorage.setItem('aiEngineerStartDate', startDate);
+          }, [startDate]);
+
+          const toggleItem = (phaseId, moduleId, itemIndex) => {
+            const key = `${phaseId}-${moduleId}-${itemIndex}`;
+            setProgress(prev => ({
+              ...prev,
+              [key]: !prev[key]
+            }));
+          };
+
+          const calculateProgress = () => {
+            let total = 0;
+            let completed = 0;
+            
+            Object.entries(roadmap).forEach(([phaseName, modules]) => {
+              modules.forEach((module, moduleIdx) => {
+                module.items.forEach((item, itemIdx) => {
+                  total++;
+                  const key = `${phaseName}-${moduleIdx}-${itemIdx}`;
+                  if (progress[key]) completed++;
+                });
+              });
+            });
+            
+            return { total, completed, percentage: Math.round((completed / total) * 100) };
+          };
+
+          const getDaysInJourney = () => {
+            const start = new Date(startDate);
+            const today = new Date();
+            const diffTime = Math.abs(today - start);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+          };
+
+          const exportProgress = () => {
+            const data = {
+              startDate,
+              progress,
+              stats: calculateProgress(),
+              daysInJourney: getDaysInJourney(),
+              exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ai-engineer-progress-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+          };
+
+          const { total, completed, percentage } = calculateProgress();
+          const daysInJourney = getDaysInJourney();
+
+          // Simple icon components
+          const Icon = ({ name, size = 24, className = "" }) => {
+            const icons = {
+              'check-circle': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              ),
+              'circle': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              ),
+              'calendar': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              ),
+              'target': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <circle cx="12" cy="12" r="6"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                </svg>
+              ),
+              'award': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <circle cx="12" cy="8" r="7"></circle>
+                  <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+                </svg>
+              ),
+              'trending-up': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                  <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+              ),
+              'bell': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              ),
+              'download': (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              )
+            };
+            return icons[name] || null;
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 p-6">
+              <div className="max-w-6xl mx-auto">
+                {/* Header */}
+                <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                  <h1 className="text-3xl font-bold text-gray-800 mb-2">AI Engineer Journey Tracker</h1>
+                  <p className="text-gray-600">Track your progress from beginner to job-ready AI Engineer</p>
+                  
+                  {/* Stats Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-4 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm opacity-90">Overall Progress</p>
+                          <p className="text-2xl font-bold">{percentage}%</p>
+                        </div>
+                        <Icon name="trending-up" size={32} className="opacity-80" />
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-4 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm opacity-90">Completed</p>
+                          <p className="text-2xl font-bold">{completed}/{total}</p>
+                        </div>
+                        <Icon name="check-circle" size={32} className="opacity-80" />
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-4 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm opacity-90">Days in Journey</p>
+                          <p className="text-2xl font-bold">{daysInJourney}</p>
+                        </div>
+                        <Icon name="calendar" size={32} className="opacity-80" />
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-4 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm opacity-90">Target</p>
+                          <p className="text-2xl font-bold">6-12mo</p>
+                        </div>
+                        <Icon name="target" size={32} className="opacity-80" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="mt-6">
+                    <div className="flex justify-between text-sm text-gray-600 mb-2">
+                      <span>Progress to Job-Ready</span>
+                      <span>{percentage}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-3">
+                      <div 
+                        className="bg-gradient-to-r from-blue-500 to-indigo-600 h-3 rounded-full transition-all duration-500"
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabs */}
+                <div className="bg-white rounded-lg shadow-lg mb-6">
+                  <div className="flex border-b">
+                    <button
+                      onClick={() => setActiveTab('tracker')}
+                      className={`px-6 py-3 font-medium ${activeTab === 'tracker' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-600'}`}
+                    >
+                      Progress Tracker
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('reminders')}
+                      className={`px-6 py-3 font-medium ${activeTab === 'reminders' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-600'}`}
+                    >
+                      Reminders & Schedule
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('milestones')}
+                      className={`px-6 py-3 font-medium ${activeTab === 'milestones' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-600'}`}
+                    >
+                      Milestones
+                    </button>
+                  </div>
+                </div>
+
+                {/* Content */}
+                {activeTab === 'tracker' && (
+                  <div className="space-y-6">
+                    <div className="bg-white rounded-lg shadow-lg p-6">
+                      <div className="flex justify-between items-center mb-4">
+                        <h2 className="text-xl font-bold text-gray-800">Learning Roadmap</h2>
+                        <button
+                          onClick={exportProgress}
+                          className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                          <Icon name="download" size={16} />
+                          Export Progress
+                        </button>
+                      </div>
+                      
+                      <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Journey Start Date
+                        </label>
+                        <input
+                          type="date"
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+
+                    {Object.entries(roadmap).map(([phaseName, modules], phaseIdx) => (
+                      <div key={phaseIdx} className="bg-white rounded-lg shadow-lg p-6">
+                        <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                          <span className="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">
+                            {phaseIdx + 1}
+                          </span>
+                          {phaseName}
+                        </h3>
+                        
+                        <div className="space-y-6">
+                          {modules.map((module, moduleIdx) => {
+                            const moduleCompleted = module.items.filter((_, itemIdx) => 
+                              progress[`${phaseName}-${moduleIdx}-${itemIdx}`]
+                            ).length;
+                            const moduleProgress = Math.round((moduleCompleted / module.items.length) * 100);
+                            
+                            return (
+                              <div key={moduleIdx} className="border border-gray-200 rounded-lg p-4">
+                                <div className="flex justify-between items-start mb-3">
+                                  <div>
+                                    <h4 className="font-semibold text-gray-800">{module.title}</h4>
+                                    <p className="text-sm text-gray-500">~{module.weeks} weeks</p>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-sm font-medium text-gray-600">
+                                      {moduleCompleted}/{module.items.length}
+                                    </span>
+                                    <div className="w-24 bg-gray-200 rounded-full h-2 mt-1">
+                                      <div 
+                                        className="bg-green-500 h-2 rounded-full transition-all duration-300"
+                                        style={{ width: `${moduleProgress}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                  {module.items.map((item, itemIdx) => {
+                                    const key = `${phaseName}-${moduleIdx}-${itemIdx}`;
+                                    const isCompleted = progress[key];
+                                    
+                                    return (
+                                      <div
+                                        key={itemIdx}
+                                        onClick={() => toggleItem(phaseName, moduleIdx, itemIdx)}
+                                        className={`flex items-center gap-3 p-2 rounded cursor-pointer transition-colors ${
+                                          isCompleted ? 'bg-green-50' : 'hover:bg-gray-50'
+                                        }`}
+                                      >
+                                        <Icon name={isCompleted ? "check-circle" : "circle"} size={20} className={isCompleted ? "text-green-500" : "text-gray-400"} />
+                                        <span className={`text-sm ${isCompleted ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
+                                          {item}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activeTab === 'reminders' && (
+                  <div className="bg-white rounded-lg shadow-lg p-6">
+                    <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                      <Icon name="bell" className="text-blue-500" />
+                      Daily Study Reminders
+                    </h2>
+                    
+                    <div className="space-y-6">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <p className="text-sm text-blue-800">
+                          <strong>Note:</strong> Use your device's calendar or reminder app for notifications. This tracker saves your progress locally.
+                        </p>
+                      </div>
+
+                      <div>
+                        <h3 className="font-semibold text-gray-800 mb-4">Suggested Daily Schedule</h3>
+                        
+                        <div className="space-y-3">
+                          <div className="border border-gray-200 rounded-lg p-4">
+                            <h4 className="font-medium text-gray-800 mb-2">Weekday Schedule (2 hours/day)</h4>
+                            <ul className="space-y-2 text-sm text-gray-600">
+                              <li className="flex items-start gap-2">
+                                <span className="text-blue-500">•</span>
+                                <span><strong>30 min:</strong> Watch tutorial or read documentation</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <span className="text-blue-500">•</span>
+                                <span><strong>60 min:</strong> Hands-on coding practice</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <span className="text-blue-500">•</span>
+                                <span><strong>30 min:</strong> Review concepts or work on project</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <div className="border border-gray-200 rounded-lg p-4">
+                            <h4 className="font-medium text-gray-800 mb-2">Weekend Schedule (6 hours/day)</h4>
+                            <ul className="space-y-2 text-sm text-gray-600">
+                              <li className="flex items-start gap-2">
+                                <span className="text-green-500">•</span>
+                                <span><strong>Morning (3 hours):</strong> Deep work on projects</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <span className="text-green-500">•</span>
+                                <span><strong>Afternoon (2 hours):</strong> Practice problems</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <span className="text-green-500">•</span>
+                                <span><strong>Evening (1 hour):</strong> Review and plan</span>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'milestones' && (
+                  <div className="bg-white rounded-lg shadow-lg p-6">
+                    <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                      <Icon name="award" className="text-yellow-500" />
+                      Key Milestones
+                    </h2>
+                    
+                    <div className="space-y-4">
+                      {[
+                        { month: 1, title: 'Foundation Complete', items: ['Python proficiency', 'Math basics solid', 'First 3 projects built'] },
+                        { month: 3, title: 'ML Practitioner', items: ['Andrew Ng course done', 'Kaggle competition entered', 'Comfortable with scikit-learn'] },
+                        { month: 6, title: 'Deep Learning Ready', items: ['2 DL projects completed', 'Understand transformers', 'Model deployment experience'] },
+                        { month: 9, title: 'Portfolio Strong', items: ['4-5 GitHub projects', 'Active on LinkedIn', 'Resume polished'] },
+                        { month: 12, title: 'Job Ready', items: ['100+ LeetCode problems', 'Mock interviews done', 'Applying to positions'] }
+                      ].map((milestone, idx) => {
+                        const monthsPassed = Math.floor(daysInJourney / 30);
+                        const achieved = monthsPassed >= milestone.month;
+                        
+                        return (
+                          <div
+                            key={idx}
+                            className={`border-l-4 ${achieved ? 'border-green-500 bg-green-50' : 'border-gray-300 bg-gray-50'} p-4 rounded-r-lg`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                achieved ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-600'
+                              }`}>
+                                {achieved ? <Icon name="check-circle" size={20} /> : <span className="font-bold">{milestone.month}</span>}
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="font-semibold text-gray-800 mb-1">
+                                  Month {milestone.month}: {milestone.title}
+                                </h3>
+                                <ul className="space-y-1">
+                                  {milestone.items.map((item, itemIdx) => (
+                                    <li key={itemIdx} className="text-sm text-gray-600 flex items-start gap-2">
+                                      <span className="text-blue-500">•</span>
+                                      {item}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<AIEngineerTracker />, document.getElementById('root'));
+    </script>
+</body>
+</html>
